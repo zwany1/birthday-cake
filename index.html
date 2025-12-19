@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>生日蛋糕</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+    </style>
+    <script src="./js/three.js"></script>
+    <script src="./js/OrbitControls.js"></script>
+</head>
+<body>
+<script>
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    //窗口宽高比
+    const k = width / height;
+    //三维场景显示范围的宽度
+    const s = 200;
+
+    const camera = new THREE.OrthographicCamera(-s * k, s * k, s, -s, 1, 1000);
+
+    const fontLoader = new THREE.FontLoader();
+
+    const scene = new THREE.Scene();
+
+    const cake = new THREE.Group();
+
+    const renderer = new THREE.WebGLRenderer();
+
+
+    function create() {
+        renderer.setSize(width, height);
+        //设置背景颜色
+        renderer.setClearColor(0xFFFFFF, 1);
+        document.body.appendChild(renderer.domElement);
+
+        camera.position.set(0, 100, 500)
+        camera.lookAt(scene.position);
+
+        const light = new THREE.AmbientLight(0xCCCCCC);
+        scene.add(light);
+
+        // const axisHelper = new THREE.AxisHelper(2500);
+        // scene.add(axisHelper);
+
+        const cakeTexture1 = new THREE.TextureLoader().load('img/cake1.png');
+        const cakeTexture2 = new THREE.TextureLoader().load('img/cake2.png');
+        const cakeTexture3 = new THREE.TextureLoader().load(`img/cake3.png`);
+        const cakeTexture4 = new THREE.TextureLoader().load('img/cake4.png');
+
+        const cakeMaterail1 = new THREE.MeshBasicMaterial({map: cakeTexture1});
+        const cakeMaterail2 = new THREE.MeshBasicMaterial({map: cakeTexture2});
+        const cakeMaterail3 = new THREE.MeshBasicMaterial({map: cakeTexture3});
+        const cakeMaterail4 = new THREE.MeshBasicMaterial({map: cakeTexture4}); 
+
+        const pinkMaterial = new THREE.MeshBasicMaterial({color: 'pink'});
+
+        const cakeGeometry1 = new THREE.CylinderBufferGeometry(100, 100, 70, 40);
+        const cakePart1 = new THREE.Mesh(cakeGeometry1, [cakeMaterail1, pinkMaterial, pinkMaterial]);
+        cakePart1.translateY(45)
+ 
+        const cakeGeometry2 = new THREE.CylinderBufferGeometry(120, 120, 70, 40);
+        const cakePart2 = new THREE.Mesh(cakeGeometry2,[cakeMaterail3, pinkMaterial, pinkMaterial]);
+        cakePart2.translateY(-25)
+
+        const cakeGeometry3 = new THREE.CylinderBufferGeometry(140, 140, 60, 40);
+        const cakePart3 = new THREE.Mesh(cakeGeometry3, [cakeMaterail2, pinkMaterial, pinkMaterial]);
+        cakePart3.translateY(-90)
+
+        const cakeGeometry4 = new THREE.CylinderBufferGeometry(160, 160, 10, 40);
+        const cakePart4 = new THREE.Mesh(cakeGeometry4, [cakeMaterail4, cakeMaterail4, cakeMaterail4]);
+        cakePart4.translateY(-120)
+
+        cake.add(cakePart1)
+        cake.add(cakePart2)
+        cake.add(cakePart3)
+        cake.add(cakePart4)
+
+        fontLoader.load('./font/guang.typeface.json', function (font) {
+            var textGeometry = new THREE.TextGeometry('朱朱', {
+                font: font,
+                size: 30,
+                height: 5,
+                bevelEnabled: true,
+                bevelSize: 10,
+            });
+            const textMaterial = ['white', 'red'].map(color => new THREE.MeshBasicMaterial({color}));
+
+            const text = new THREE.Mesh(textGeometry, textMaterial);
+            text.translateY(90)
+            text.translateX(-45)
+            cake.add(text); 
+            
+            // 添加蜡烛
+            const candleGroup = new THREE.Group();
+            
+            // 蜡烛位置数组（围绕文字）
+            const candlePositions = [
+                {x: -80, z: 0}, {x: -10, z: 0}, {x: 60, z: 0},  // 水平方向
+                {x: -70, z: 40}, {x: -10, z: 40}, {x: 50, z: 40},  // 斜后方
+                {x: -70, z: -40}, {x: -10, z: -40}, {x: 50, z: -40}  // 斜前方
+            ];
+            
+            // 创建多个蜡烛
+            candlePositions.forEach(pos => {
+                const candle = new THREE.Group();
+                
+                // 蜡烛主体
+                const candleGeometry = new THREE.CylinderBufferGeometry(5, 5, 40, 16);
+                const candleMaterial = new THREE.MeshBasicMaterial({color: 0xffffff});
+                const candleBody = new THREE.Mesh(candleGeometry, candleMaterial);
+                candleBody.position.y = 20;
+                candle.add(candleBody);
+                
+                // 烛芯
+                const wickGeometry = new THREE.CylinderBufferGeometry(1, 1, 5, 8);
+                const wickMaterial = new THREE.MeshBasicMaterial({color: 0x333333});
+                const wick = new THREE.Mesh(wickGeometry, wickMaterial);
+                wick.position.y = 42;
+                candle.add(wick);
+                
+                // 火焰组
+                const flameGroup = new THREE.Group();
+                
+                // 火焰外层（使用完整的球体几何体，确保火焰可见）
+                const outerFlameGeometry = new THREE.SphereBufferGeometry(8, 16, 16);
+                const outerFlameMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff4500, // 橙色火焰外层
+                    transparent: true,
+                    opacity: 0.8,
+                    side: THREE.DoubleSide
+                });
+                const outerFlame = new THREE.Mesh(outerFlameGeometry, outerFlameMaterial);
+                outerFlame.position.y = 50;
+                outerFlame.scale.set(1, 1.5, 1); // 拉伸成火焰形状
+                flameGroup.add(outerFlame);
+                
+                // 火焰内层（黄色核心）
+                const innerFlameGeometry = new THREE.SphereBufferGeometry(5, 16, 16);
+                const innerFlameMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffff00, // 黄色火焰核心
+                    transparent: true,
+                    opacity: 0.9,
+                    side: THREE.DoubleSide
+                });
+                const innerFlame = new THREE.Mesh(innerFlameGeometry, innerFlameMaterial);
+                innerFlame.position.y = 55;
+                innerFlame.scale.set(1, 1.2, 1);
+                flameGroup.add(innerFlame);
+                
+                // 火焰顶部（白色亮点）
+                const topFlameGeometry = new THREE.SphereBufferGeometry(3, 16, 16);
+                const topFlameMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xffffff, // 白色火焰顶部
+                    transparent: true,
+                    opacity: 1.0,
+                    side: THREE.DoubleSide
+                });
+                const topFlame = new THREE.Mesh(topFlameGeometry, topFlameMaterial);
+                topFlame.position.y = 62;
+                flameGroup.add(topFlame);
+                
+                // 火焰底部阴影
+                const flameShadowGeometry = new THREE.CircleBufferGeometry(12, 16);
+                const flameShadowMaterial = new THREE.MeshBasicMaterial({
+                    color: 0xff8c00, // 橙色阴影
+                    transparent: true,
+                    opacity: 0.5,
+                    side: THREE.DoubleSide
+                });
+                const flameShadow = new THREE.Mesh(flameShadowGeometry, flameShadowMaterial);
+                flameShadow.position.y = 45;
+                flameShadow.rotation.x = Math.PI / 2; // 水平放置
+                flameGroup.add(flameShadow);
+                
+                candle.add(flameGroup);
+                
+                // 设置蜡烛位置
+                candle.position.set(pos.x, 85, pos.z);
+                
+                candleGroup.add(candle);
+                
+                // 火焰动画
+                function animateFlame() {
+                    // 火焰摇曳效果
+                    flameGroup.rotation.z = Math.sin(Date.now() * 0.003) * 0.15;
+                    flameGroup.rotation.x = Math.cos(Date.now() * 0.004) * 0.05;
+                    
+                    // 火焰放大缩小效果
+                    const scale = 1 + Math.sin(Date.now() * 0.005) * 0.15;
+                    flameGroup.scale.set(scale, scale * 1.1, scale);
+                    
+                    requestAnimationFrame(animateFlame);
+                }
+                animateFlame();
+            });
+            
+            cake.add(candleGroup);
+        });
+
+        scene.add(cake);
+    }
+
+
+    function render() {        
+        renderer.render(scene, camera);
+
+        cake.rotation.y += 0.005;
+
+        requestAnimationFrame(render)
+    }
+
+    create()
+    render()
+
+    const controls = new THREE.OrbitControls(camera);
+</script>
+</body>
+</html>
